@@ -47,10 +47,36 @@ key_test
 #       same colors as the paper (pre = blue, post_early = orange, post_late = green).
 fig7c <- ggplot(songs, aes(x = full_condition, y = duration, fill = full_condition)) +
   geom_violin() +
+  scale_fill_manual(
+    values = c(
+      "pre" = "#4E79A7",         # Blue
+      "post_early" = "#F28E2B",  # Orange
+      "post_late" = "#59A14F"    # Green
+   )) + 
   labs(x = NULL, y = "Song duration (s)") +
   theme_classic()
-ggsave(here("images/fig7c_reproduced.png"), fig7c, width = 3, height = 3)
+ggsave(here("images/fig7c_reproduced.png"), fig7c, width = 4, height = 3)
 # In writeup.qmd, show images/figure7c.png (original) next to this one.
+
+# Figure for individual mice:
+songs |>
+  group_by(mouse_id, full_condition) |>
+  summarise(
+    mean_log_dur = mean(log(duration)),
+    .groups = "drop"
+  ) |>
+  ggplot(aes(
+    x = full_condition,
+    y = mean_log_dur,
+    group = mouse_id
+  )) +
+  geom_line(alpha = 0.5) +
+  geom_point(size = 2) +
+  labs(
+    x = "Condition",
+    y = "Mean log song duration"
+  ) +
+  theme_classic()
 
 # 4. Where do the songs come from? (key input to the simulation) ----------------
 # TODO: count songs per mouse x full_condition. Are all 5 mice in post_late?

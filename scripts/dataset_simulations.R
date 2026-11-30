@@ -205,7 +205,7 @@ sim1 %>%
 analyze_songs(sim1)
 
 # Generate 500 datasets where there is no treatment effect (of ciPAG silencing), outputs 2 test results per dataset ----
-null_results <- map_dfr(1:10, function(i) {
+null_results <- map_dfr(1:500, function(i) {
   
   d <- simulate_songs(
     effect_silence = 0,
@@ -247,7 +247,7 @@ results <- pmap_dfr(
   function(mouse_sd, mouse_cond_sd,
            composition, effect_silence) {
     
-    map_dfr(1:10, function(i) {
+    map_dfr(1:500, function(i) {
       
       d <- simulate_songs(
         effect_silence = effect_silence,

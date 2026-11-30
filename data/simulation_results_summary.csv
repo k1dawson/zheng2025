@@ -1,136 +1,136 @@
 scenario,effect_silence,mouse_sd,mouse_cond_sd,composition,pooled_rate,mouse_rate,n_simulations
-15% reduction,-0.16251892949777494,0,0,fixed,0.9,0.6,10
-15% reduction,-0.16251892949777494,0,0,observed,0.9,0.6,10
-15% reduction,-0.16251892949777494,0,0,redrawn,0.8,0.2,10
-15% reduction,-0.16251892949777494,0,0.05,fixed,0.9,0.5,10
-15% reduction,-0.16251892949777494,0,0.05,observed,0.9,0.5,10
-15% reduction,-0.16251892949777494,0,0.05,redrawn,0.8,0.6,10
-15% reduction,-0.16251892949777494,0,0.1,fixed,0.7,0.6,10
-15% reduction,-0.16251892949777494,0,0.1,observed,0.7,0.3,10
-15% reduction,-0.16251892949777494,0,0.1,redrawn,0.8,0.3,10
-15% reduction,-0.16251892949777494,0,0.2,fixed,0.9,0.2,10
-15% reduction,-0.16251892949777494,0,0.2,observed,0.8,0,10
-15% reduction,-0.16251892949777494,0,0.2,redrawn,0.7,0.1,10
-15% reduction,-0.16251892949777494,0.1,0,fixed,0.9,0.6,10
-15% reduction,-0.16251892949777494,0.1,0,observed,0.7,0.6,10
-15% reduction,-0.16251892949777494,0.1,0,redrawn,0.8,0.5,10
-15% reduction,-0.16251892949777494,0.1,0.05,fixed,0.9,0.6,10
-15% reduction,-0.16251892949777494,0.1,0.05,observed,1,0.8,10
-15% reduction,-0.16251892949777494,0.1,0.05,redrawn,0.8,0.8,10
-15% reduction,-0.16251892949777494,0.1,0.1,fixed,0.4,0.2,10
-15% reduction,-0.16251892949777494,0.1,0.1,observed,0.7,0.2,10
-15% reduction,-0.16251892949777494,0.1,0.1,redrawn,0.7,0.6,10
-15% reduction,-0.16251892949777494,0.1,0.2,fixed,0.9,0.3,10
-15% reduction,-0.16251892949777494,0.1,0.2,observed,0.8,0.5,10
-15% reduction,-0.16251892949777494,0.1,0.2,redrawn,0.8,0.1,10
-15% reduction,-0.16251892949777494,0.2,0,fixed,0.9,0.7,10
-15% reduction,-0.16251892949777494,0.2,0,observed,0.8,0.8,10
-15% reduction,-0.16251892949777494,0.2,0,redrawn,0.8,0.6,10
-15% reduction,-0.16251892949777494,0.2,0.05,fixed,0.9,0.8,10
-15% reduction,-0.16251892949777494,0.2,0.05,observed,0.8,0.6,10
-15% reduction,-0.16251892949777494,0.2,0.05,redrawn,0.7,0.4,10
-15% reduction,-0.16251892949777494,0.2,0.1,fixed,0.6,0.2,10
-15% reduction,-0.16251892949777494,0.2,0.1,observed,1,0.5,10
-15% reduction,-0.16251892949777494,0.2,0.1,redrawn,0.8,0.3,10
-15% reduction,-0.16251892949777494,0.2,0.2,fixed,0.7,0.1,10
-15% reduction,-0.16251892949777494,0.2,0.2,observed,0.8,0.2,10
-15% reduction,-0.16251892949777494,0.2,0.2,redrawn,0.8,0,10
-15% reduction,-0.16251892949777494,0.28,0,fixed,1,1,10
-15% reduction,-0.16251892949777494,0.28,0,observed,0.8,0.9,10
-15% reduction,-0.16251892949777494,0.28,0,redrawn,0.7,1,10
-15% reduction,-0.16251892949777494,0.28,0.05,fixed,0.9,0.7,10
-15% reduction,-0.16251892949777494,0.28,0.05,observed,0.5,0.9,10
-15% reduction,-0.16251892949777494,0.28,0.05,redrawn,0.9,0.9,10
-15% reduction,-0.16251892949777494,0.28,0.1,fixed,0.9,0.7,10
-15% reduction,-0.16251892949777494,0.28,0.1,observed,0.7,0.3,10
-15% reduction,-0.16251892949777494,0.28,0.1,redrawn,1,0.6,10
-Null: false positive rate,0,0,0,fixed,0,0.3,10
-Null: false positive rate,0,0,0,observed,0,0,10
-Null: false positive rate,0,0,0,redrawn,0,0.1,10
-Null: false positive rate,0,0,0.05,fixed,0.2,0,10
-Null: false positive rate,0,0,0.05,observed,0.1,0,10
-Null: false positive rate,0,0,0.05,redrawn,0.1,0,10
-Null: false positive rate,0,0,0.1,fixed,0.2,0,10
-Null: false positive rate,0,0,0.1,observed,0.3,0,10
-Null: false positive rate,0,0,0.1,redrawn,0.2,0,10
-Null: false positive rate,0,0,0.2,fixed,0.4,0,10
-Null: false positive rate,0,0,0.2,observed,0.5,0.1,10
-Null: false positive rate,0,0,0.2,redrawn,0.3,0,10
-Null: false positive rate,0,0.1,0,fixed,0.1,0,10
-Null: false positive rate,0,0.1,0,observed,0.1,0,10
-Null: false positive rate,0,0.1,0,redrawn,0.1,0.2,10
-Null: false positive rate,0,0.1,0.05,fixed,0.1,0.2,10
-Null: false positive rate,0,0.1,0.05,observed,0,0,10
-Null: false positive rate,0,0.1,0.05,redrawn,0.1,0,10
-Null: false positive rate,0,0.1,0.1,fixed,0.3,0.1,10
-Null: false positive rate,0,0.1,0.1,observed,0,0,10
-Null: false positive rate,0,0.1,0.1,redrawn,0.1,0,10
-Null: false positive rate,0,0.1,0.2,fixed,0.3,0,10
-Null: false positive rate,0,0.1,0.2,observed,0.4,0,10
-Null: false positive rate,0,0.1,0.2,redrawn,0.6,0.1,10
-Null: false positive rate,0,0.2,0,fixed,0.1,0,10
-Null: false positive rate,0,0.2,0,observed,0.3,0,10
-Null: false positive rate,0,0.2,0,redrawn,0.4,0,10
-Null: false positive rate,0,0.2,0.05,fixed,0,0.1,10
-Null: false positive rate,0,0.2,0.05,observed,0.4,0,10
-Null: false positive rate,0,0.2,0.05,redrawn,0.4,0,10
-Null: false positive rate,0,0.2,0.1,fixed,0.2,0.1,10
-Null: false positive rate,0,0.2,0.1,observed,0.4,0,10
-Null: false positive rate,0,0.2,0.1,redrawn,0.2,0,10
-Null: false positive rate,0,0.2,0.2,fixed,0.4,0.1,10
-Null: false positive rate,0,0.2,0.2,observed,0.7,0.2,10
-Null: false positive rate,0,0.2,0.2,redrawn,0.8,0,10
-Null: false positive rate,0,0.28,0,fixed,0,0,10
-Null: false positive rate,0,0.28,0,observed,0.1,0,10
-Null: false positive rate,0,0.28,0,redrawn,0.4,0,10
-Null: false positive rate,0,0.28,0.05,fixed,0.3,0.1,10
-Null: false positive rate,0,0.28,0.05,observed,0.5,0,10
-Null: false positive rate,0,0.28,0.05,redrawn,0.7,0,10
-Null: false positive rate,0,0.28,0.1,fixed,0.6,0.1,10
-Null: false positive rate,0,0.28,0.1,observed,0.5,0,10
-Null: false positive rate,0,0.28,0.1,redrawn,0.4,0,10
-Observed reduction (44.6%),-0.5896036425655822,0,0,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.05,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.05,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.05,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.1,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.1,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.1,redrawn,1,0.9,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.2,fixed,1,0.9,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.2,observed,1,0.9,10
-Observed reduction (44.6%),-0.5896036425655822,0,0.2,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.05,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.05,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.05,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.1,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.1,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.1,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.2,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.2,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.1,0.2,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.05,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.05,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.05,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.1,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.1,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.1,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.2,fixed,1,0.9,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.2,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.2,0.2,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0.05,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0.05,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0.05,redrawn,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0.1,fixed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0.1,observed,1,1,10
-Observed reduction (44.6%),-0.5896036425655822,0.28,0.1,redrawn,1,1,10
+15% reduction,-0.16251892949777494,0,0,fixed,0.884,0.558,500
+15% reduction,-0.16251892949777494,0,0,observed,0.898,0.568,500
+15% reduction,-0.16251892949777494,0,0,redrawn,0.892,0.548,500
+15% reduction,-0.16251892949777494,0,0.05,fixed,0.838,0.418,500
+15% reduction,-0.16251892949777494,0,0.05,observed,0.864,0.452,500
+15% reduction,-0.16251892949777494,0,0.05,redrawn,0.874,0.474,500
+15% reduction,-0.16251892949777494,0,0.1,fixed,0.76,0.274,500
+15% reduction,-0.16251892949777494,0,0.1,observed,0.8,0.33,500
+15% reduction,-0.16251892949777494,0,0.1,redrawn,0.784,0.306,500
+15% reduction,-0.16251892949777494,0,0.2,fixed,0.692,0.15,500
+15% reduction,-0.16251892949777494,0,0.2,observed,0.744,0.15,500
+15% reduction,-0.16251892949777494,0,0.2,redrawn,0.738,0.16,500
+15% reduction,-0.16251892949777494,0.1,0,fixed,0.924,0.606,500
+15% reduction,-0.16251892949777494,0.1,0,observed,0.884,0.606,500
+15% reduction,-0.16251892949777494,0.1,0,redrawn,0.854,0.562,500
+15% reduction,-0.16251892949777494,0.1,0.05,fixed,0.84,0.476,500
+15% reduction,-0.16251892949777494,0.1,0.05,observed,0.86,0.474,500
+15% reduction,-0.16251892949777494,0.1,0.05,redrawn,0.828,0.478,500
+15% reduction,-0.16251892949777494,0.1,0.1,fixed,0.764,0.306,500
+15% reduction,-0.16251892949777494,0.1,0.1,observed,0.722,0.274,500
+15% reduction,-0.16251892949777494,0.1,0.1,redrawn,0.772,0.356,500
+15% reduction,-0.16251892949777494,0.1,0.2,fixed,0.74,0.154,500
+15% reduction,-0.16251892949777494,0.1,0.2,observed,0.724,0.184,500
+15% reduction,-0.16251892949777494,0.1,0.2,redrawn,0.756,0.162,500
+15% reduction,-0.16251892949777494,0.2,0,fixed,0.93,0.802,500
+15% reduction,-0.16251892949777494,0.2,0,observed,0.822,0.742,500
+15% reduction,-0.16251892949777494,0.2,0,redrawn,0.822,0.756,500
+15% reduction,-0.16251892949777494,0.2,0.05,fixed,0.884,0.64,500
+15% reduction,-0.16251892949777494,0.2,0.05,observed,0.846,0.624,500
+15% reduction,-0.16251892949777494,0.2,0.05,redrawn,0.792,0.614,500
+15% reduction,-0.16251892949777494,0.2,0.1,fixed,0.786,0.386,500
+15% reduction,-0.16251892949777494,0.2,0.1,observed,0.786,0.384,500
+15% reduction,-0.16251892949777494,0.2,0.1,redrawn,0.756,0.396,500
+15% reduction,-0.16251892949777494,0.2,0.2,fixed,0.762,0.176,500
+15% reduction,-0.16251892949777494,0.2,0.2,observed,0.758,0.134,500
+15% reduction,-0.16251892949777494,0.2,0.2,redrawn,0.756,0.196,500
+15% reduction,-0.16251892949777494,0.28,0,fixed,0.966,0.98,500
+15% reduction,-0.16251892949777494,0.28,0,observed,0.81,0.978,500
+15% reduction,-0.16251892949777494,0.28,0,redrawn,0.818,0.984,500
+15% reduction,-0.16251892949777494,0.28,0.05,fixed,0.924,0.832,500
+15% reduction,-0.16251892949777494,0.28,0.05,observed,0.792,0.826,500
+15% reduction,-0.16251892949777494,0.28,0.05,redrawn,0.81,0.874,500
+15% reduction,-0.16251892949777494,0.28,0.1,fixed,0.83,0.466,500
+15% reduction,-0.16251892949777494,0.28,0.1,observed,0.782,0.406,500
+15% reduction,-0.16251892949777494,0.28,0.1,redrawn,0.786,0.484,500
+Null: false positive rate,0,0,0,fixed,0.034,0.032,500
+Null: false positive rate,0,0,0,observed,0.054,0.032,500
+Null: false positive rate,0,0,0,redrawn,0.042,0.036,500
+Null: false positive rate,0,0,0.05,fixed,0.114,0.04,500
+Null: false positive rate,0,0,0.05,observed,0.13,0.052,500
+Null: false positive rate,0,0,0.05,redrawn,0.1,0.032,500
+Null: false positive rate,0,0,0.1,fixed,0.326,0.04,500
+Null: false positive rate,0,0,0.1,observed,0.256,0.028,500
+Null: false positive rate,0,0,0.1,redrawn,0.234,0.044,500
+Null: false positive rate,0,0,0.2,fixed,0.548,0.046,500
+Null: false positive rate,0,0,0.2,observed,0.5,0.036,500
+Null: false positive rate,0,0,0.2,redrawn,0.532,0.052,500
+Null: false positive rate,0,0.1,0,fixed,0.052,0.038,500
+Null: false positive rate,0,0.1,0,observed,0.092,0.036,500
+Null: false positive rate,0,0.1,0,redrawn,0.096,0.048,500
+Null: false positive rate,0,0.1,0.05,fixed,0.116,0.046,500
+Null: false positive rate,0,0.1,0.05,observed,0.144,0.04,500
+Null: false positive rate,0,0.1,0.05,redrawn,0.162,0.036,500
+Null: false positive rate,0,0.1,0.1,fixed,0.28,0.052,500
+Null: false positive rate,0,0.1,0.1,observed,0.278,0.05,500
+Null: false positive rate,0,0.1,0.1,redrawn,0.326,0.042,500
+Null: false positive rate,0,0.1,0.2,fixed,0.572,0.064,500
+Null: false positive rate,0,0.1,0.2,observed,0.526,0.056,500
+Null: false positive rate,0,0.1,0.2,redrawn,0.578,0.056,500
+Null: false positive rate,0,0.2,0,fixed,0.044,0.034,500
+Null: false positive rate,0,0.2,0,observed,0.18,0.044,500
+Null: false positive rate,0,0.2,0,redrawn,0.25,0.054,500
+Null: false positive rate,0,0.2,0.05,fixed,0.144,0.054,500
+Null: false positive rate,0,0.2,0.05,observed,0.27,0.054,500
+Null: false positive rate,0,0.2,0.05,redrawn,0.3,0.038,500
+Null: false positive rate,0,0.2,0.1,fixed,0.31,0.044,500
+Null: false positive rate,0,0.2,0.1,observed,0.342,0.052,500
+Null: false positive rate,0,0.2,0.1,redrawn,0.39,0.048,500
+Null: false positive rate,0,0.2,0.2,fixed,0.61,0.056,500
+Null: false positive rate,0,0.2,0.2,observed,0.568,0.052,500
+Null: false positive rate,0,0.2,0.2,redrawn,0.592,0.058,500
+Null: false positive rate,0,0.28,0,fixed,0.04,0.028,500
+Null: false positive rate,0,0.28,0,observed,0.272,0.046,500
+Null: false positive rate,0,0.28,0,redrawn,0.44,0.048,500
+Null: false positive rate,0,0.28,0.05,fixed,0.188,0.046,500
+Null: false positive rate,0,0.28,0.05,observed,0.362,0.042,500
+Null: false positive rate,0,0.28,0.05,redrawn,0.424,0.062,500
+Null: false positive rate,0,0.28,0.1,fixed,0.408,0.056,500
+Null: false positive rate,0,0.28,0.1,observed,0.484,0.056,500
+Null: false positive rate,0,0.28,0.1,redrawn,0.548,0.036,500
+Observed reduction (44.6%),-0.5896036425655822,0,0,fixed,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0,0,observed,1,0.996,500
+Observed reduction (44.6%),-0.5896036425655822,0,0,redrawn,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.05,fixed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.05,observed,1,0.994,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.05,redrawn,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.1,fixed,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.1,observed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.1,redrawn,1,0.996,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.2,fixed,0.998,0.904,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.2,observed,1,0.89,500
+Observed reduction (44.6%),-0.5896036425655822,0,0.2,redrawn,0.998,0.878,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0,fixed,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0,observed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0,redrawn,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.05,fixed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.05,observed,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.05,redrawn,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.1,fixed,1,0.996,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.1,observed,1,0.982,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.1,redrawn,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.2,fixed,1,0.898,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.2,observed,1,0.896,500
+Observed reduction (44.6%),-0.5896036425655822,0.1,0.2,redrawn,0.998,0.904,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0,fixed,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0,observed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0,redrawn,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.05,fixed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.05,observed,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.05,redrawn,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.1,fixed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.1,observed,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.1,redrawn,1,0.998,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.2,fixed,1,0.906,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.2,observed,1,0.932,500
+Observed reduction (44.6%),-0.5896036425655822,0.2,0.2,redrawn,0.998,0.928,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0,fixed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0,observed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0,redrawn,0.998,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0.05,fixed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0.05,observed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0.05,redrawn,0.996,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0.1,fixed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0.1,observed,1,1,500
+Observed reduction (44.6%),-0.5896036425655822,0.28,0.1,redrawn,0.998,1,500
