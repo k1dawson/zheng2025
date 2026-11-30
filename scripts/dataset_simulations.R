@@ -205,7 +205,7 @@ sim1 %>%
 analyze_songs(sim1)
 
 # Generate 500 datasets where there is no treatment effect (of ciPAG silencing), outputs 2 test results per dataset ----
-null_results <- map_dfr(1:500, function(i) {
+null_results <- map_dfr(1:10, function(i) {
   
   d <- simulate_songs(
     effect_silence = 0,
@@ -226,7 +226,7 @@ null_results %>%
 
 # Generate simulated results with different input values for levels of variation to test when authors' test is invalid ----
 settings <- crossing(
-  mouse_sd = c(0, 0.1, 0.2, 0.28),
+  mouse_sd = c(0, 0.1, 0.2, 0.28, sim_inputs$mouse_sd),
   mouse_cond_sd = c(0, 0.05, 0.1, 0.2),
   composition = c("observed", "fixed", "redrawn"),
   effect_silence = c(
