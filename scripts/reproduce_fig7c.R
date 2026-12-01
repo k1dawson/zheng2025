@@ -9,6 +9,7 @@
 library(tidyverse)
 library(here)
 library(assertthat)
+library(ggsignif)
 
 songs <- read_csv(here("data/songs_real.csv")) |>
   mutate(full_condition = factor(full_condition,
@@ -68,6 +69,8 @@ fig7c <- ggplot(songs, aes(x = full_condition, y = duration, fill = full_conditi
     median.linewidth = 0.8,
     outlier.shape = NA
   ) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 16, ymax = 30,   # NEW: hides violin above 16 s
+           fill = "white") +
   geom_signif(
     comparisons = list(
       c("pre", "post_early"),
@@ -79,23 +82,27 @@ fig7c <- ggplot(songs, aes(x = full_condition, y = duration, fill = full_conditi
     y_position = c(16.8, 18),
     tip_length = 0.025,
     textsize = 5,
-    size = 0.5
+    size = 0.5,
+    inherit.aes = FALSE,                                              # NEW
+    aes(x = full_condition, y = duration, group = full_condition)     # NEW
   ) +
   scale_fill_manual(
     values = c(
       "pre" = "#4E79A7",         # Blue
       "post_early" = "#F28E2B",  # Orange
       "post_late" = "#59A14F"    # Green
-   )) + 
+    )) + 
   scale_y_continuous(
     breaks = seq(0, 16, by = 4),
     expand = expansion(mult = c(0, 0))
   ) +
-  coord_cartesian(ylim = c(0, 16)) +
+  coord_cartesian(ylim = c(0, 16), clip = "off") +                    # NEW: clip = "off"
   labs(x = NULL, y = "Song duration (s)") +
-  theme_classic()
+  theme_classic() +
+  theme(plot.margin = margin(t = 70, r = 5, b = 5, l = 5))            # NEW: room for brackets
 fig7c
-ggsave(here("images/fig7c_reproduced.png"), fig7c, width = 4, height = 3)
+ggsave(here("images/fig7c_reproduced.png"), fig7c, width = 4, height = 4.5, dpi = 300)
+
 # In writeup.qmd, show images/figure7c.png (original) next to this one.
 
 # Figure for individual mice:

@@ -10,12 +10,6 @@ sim_inputs <- readRDS( #read in the weights for each mouse from the real study, 
   here("data/sim_inputs.rds")
 )
 
-n_songs = desc$n[
-  match(
-    c("pre", "post_early", "post_late"),
-    as.character(desc$full_condition)
-  )
-]
 empirical_weights <- sim_inputs$mouse_weights |>
   mutate(
     condition = recode(

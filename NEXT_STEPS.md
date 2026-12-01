@@ -13,7 +13,7 @@ You do **not** need to translate the authors' song detection into R. Run their P
 
 ``` bash
 conda env create -f environment.yml     # if slow: add  --solver=libmamba
-conda activate zheng2025
+conda activate zheng2025                # if conda not working, go to zsh
 ```
 
 The env pins `scikit-learn=1.2.1` because that version fitted the authors' pickled models. A newer sklearn may fail to load them, or load them with a warning.
