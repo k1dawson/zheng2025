@@ -16,7 +16,7 @@ format:
 
 This is a reproducibility report for Zheng *et al.*'s work in *Current Biology*. This paper looks at the role of the caudolateral periaqueductal gray (clPAG) in song production in singing mice. For this paper, I am only focusing on the neural silencing experiment displayed in figure 7C, which shows that synaptic silencing in the clPAG with tetanus toxin light chain (TeLC) progressively shortens song duration in male singing mice (n = 5).
 
-This project has two parts. **(1) Reproduction:** I reproduce Figure 7C. The key analysis is a two-sided Mann-Whitney U test comparing song duration pre vs post-late injection (paper: p = 1.53e-19). **(2) Simulation:** the authors' test pools every song from all 5 mice and treats each song as independent, even though songs are nested within mice and each mouse contributes a very different number of songs to each condition. I simulate datasets, with inputs estimated from the real data, to find when this pooled test's false-positive rate exceeds 5%. I compare it with a per-mouse test (paired t-test on mouse-level mean log duration).
+This project has two parts. **(1) Reproduction:** I reproduce Figure 7C. The key analysis is a two-sided Mann-Whitney U test comparing song duration pre vs post-late injection (paper: p = 1.53e-19). I gather summary information from their real dataset using their pipeline, and use it to generate simulated datasets for this analysis. **(2) Simulation:** the authors' test pools every song from all 5 mice and treats each song as independent, even though songs are nested within mice and each mouse contributes a very different number of songs to each condition. I simulate datasets, with inputs estimated from the real data, to find when this pooled test's false-positive rate exceeds 5%. I compare it with a per-mouse test (paired t-test on mouse-level mean log duration).
 
 ### Justification for choice of study
 
@@ -36,7 +36,7 @@ Original paper (as hosted in your repo): [paper](https://github.com/k1dawson/zhe
 
 ## Methods
 
-In this paper, they tested whether inhibition of the brain area cIPAG causes a deficit in singing behavior in male singing mice. They recorded audio from 5 male mice during behavioral sessions in which they could interact with a female conspecific (social context which normally prompts singing vocalizations). They recorded vocalizations pre and post-injection of a synaptic silencer (TeLC) into cIPAG and analyzed this audio using a model which categorized vocalizations into individual notes with timestamps and vocalization type.
+In this paper, they tested whether inhibition of the brain area cIPAG causes a deficit in singing behavior in male singing mice. They recorded audio from 5 male mice during behavioral sessions in which they could interact with a female conspecific (social context which normally prompts singing vocalizations). They recorded vocalizations pre and post-injection of a synaptic silencer (TeLC) into cIPAG and analyzed this audio using a model which categorized vocalizations into individual notes with timestamps and vocalization type. Each post-injection session was split into "post-early" and "post-late" at the hour by which half of the total recorded vocalizations had occurred.
 
 ### Description of Reproduction Portion
 
@@ -73,12 +73,11 @@ I am currently still in the process of understanding how they did the data analy
 
 Data preparation following the analysis plan.
 
-Songs were extracted with `scripts/extract_songs.py` (run that first). Here I load the resulting CSV, check the counts and compute descriptives (`reproduce_fig7c.R`, section 1).
+Songs were extracted with `scripts/extract_songs.py` (run that first). Here I load the resulting CSV and format it correctly.
 
 ```{r include=T, message=FALSE, warning=FALSE}
 # Load Libraries ----
 library(tidyverse)
-library(assertthat)
 library(here)
 library(ggsignif)
 library(knitr)
@@ -87,286 +86,219 @@ set.seed(123)
 songs <- read_csv(here("data/songs_real.csv")) |>
   mutate(full_condition = factor(full_condition,
                                  levels = c("pre", "post_early", "post_late")))
+```
 
-desc <- songs |>
-  group_by(full_condition) |>
-  summarise(n = n(), mean_dur = mean(duration), sem_dur = sd(duration) / sqrt(n()))
+The following are important functions for analysis and plotting:
 
-assert_that(
-  desc$n[1] == 157,
-  desc$n[2] == 153,
-  desc$n[3] == 54
+```{r include=T}
+# 1. Function: Estimate simulation parameters from the real data --------------------------
+
+conditions <- c("pre", "post_early", "post_late")
+
+
+estimate_sim_params <- function(songs) {
+  
+  # mean, variance and count of log duration in each mouse x condition cell
+  cell <- songs |>
+    mutate(log_dur = log(duration),
+           full_condition = factor(full_condition, levels = conditions)) |>
+    group_by(mouse_id, full_condition) |>
+    summarise(m = mean(log_dur), v = var(log_dur), n = n(), .groups = "drop")
+  
+  n_mice <- n_distinct(cell$mouse_id)
+  n_cond <- n_distinct(cell$full_condition)
+  stopifnot(nrow(cell) == n_mice * n_cond)  # every mouse appears in every condition
+  
+  # song level: pooled within-cell variance (cells with 1 song have no variance)
+  song_var <- with(filter(cell, n > 1), sum(v * (n - 1)) / sum(n - 1))
+  
+  # cell means = grand mean + mouse part + condition part + interaction
+  cell <- cell |>
+    group_by(mouse_id)       |> mutate(mouse_m = mean(m)) |>
+    group_by(full_condition) |> mutate(cond_m  = mean(m)) |>
+    ungroup() |>
+    mutate(resid = m - mouse_m - cond_m + mean(m))
+  
+  # sampling noise in a cell mean is song_var / n
+  noise_cell <- mean(song_var / cell$n)
+  
+  # mouse x condition: interaction variance minus sampling noise
+  interaction_var <- sum(cell$resid^2) / ((n_mice - 1) * (n_cond - 1))
+  mouse_cond_var  <- max(interaction_var - noise_cell, 0)
+  
+  # mouse: variance of mouse averages minus what interaction + noise add to them
+  mouse_avg   <- cell |> distinct(mouse_id, mouse_m) |> pull(mouse_m)
+  mouse_var   <- max(var(mouse_avg) - (mouse_cond_var + noise_cell) / n_cond, 0)
+  
+  # condition effects: mean over mice of the cell means, relative to pre
+  cond_avg <- cell |>
+    distinct(full_condition, cond_m) |>
+    arrange(full_condition) |>
+    pull(cond_m, name = full_condition)
+  
+  list(
+    baseline      = unname(cond_avg["pre"]),
+    effects       = cond_avg - cond_avg["pre"],          # pre = 0
+    mouse_sd      = sqrt(mouse_var),
+    mouse_cond_sd = sqrt(mouse_cond_var),
+    song_sd       = sqrt(song_var),
+    counts        = cell |> select(mouse_id, full_condition, n)  # real songs per mouse x condition
+  )
+}
+
+# 2. Function: Simulate one dataset --------------------------------------------------------
+# effect_late: set to 0 to simulate "no treatment effect"; NULL uses the real estimate.
+# resample_counts: FALSE keeps the real number of songs per mouse x condition;
+#                  TRUE keeps the real totals per condition but redraws which
+#                  mouse each song comes from, using the real shares.
+simulate_songs_real <- function(params, effect_late = NULL, resample_counts = FALSE) {
+  
+  effects <- params$effects
+  if (!is.null(effect_late)) effects["post_late"] <- effect_late
+  
+  counts <- params$counts
+  if (resample_counts) {
+    counts <- counts |>
+      group_by(full_condition) |>
+      mutate(n = as.vector(rmultinom(1, size = sum(n), prob = n / sum(n)))) |>
+      ungroup()
+  }
+  
+  mice <- unique(counts$mouse_id)
+  mouse_eff <- tibble(mouse_id = mice,
+                      mouse_eff = rnorm(length(mice), 0, params$mouse_sd))
+  
+  counts |>
+    left_join(mouse_eff, by = "mouse_id") |>
+    mutate(mouse_cond_eff = rnorm(n(), 0, params$mouse_cond_sd),
+           effect = effects[as.character(full_condition)]) |>
+    uncount(n) |>                                             # one row per song
+    mutate(duration = exp(params$baseline + effect + mouse_eff + mouse_cond_eff +
+                            rnorm(n(), 0, params$song_sd))) |>
+    select(mouse_id, full_condition, duration)
+}
+
+# 3. Function: Analyze like the authors ---------------------------------------------------
+# Two-sided Mann-Whitney on all songs pooled, pre vs post_late (as in Fig 7C).
+analyze_like_authors <- function(d) {
+  d2 <- filter(d, full_condition %in% c("pre", "post_late")) |> droplevels()
+  test <- wilcox.test(duration ~ full_condition, data = d2, exact = TRUE)
+  tibble(
+    p_value       = test$p.value,
+    mean_pre      = mean(d2$duration[d2$full_condition == "pre"]),
+    mean_post_late = mean(d2$duration[d2$full_condition == "post_late"])
+  )
+}
+
+# 4. Function: Fig 7C-style plot ----------------------------------------------------------
+plot_fig7c <- function(d, title = NULL) {
+  p <- analyze_like_authors(d)$p_value
+  ggplot(d, aes(full_condition, duration, fill = full_condition)) +
+    geom_violin(trim = FALSE, color = NA, scale = "width", width = 0.7) +
+    geom_boxplot(width = 0.2, fill = "grey40", color = "grey40",
+                 median.colour = "white", outlier.shape = NA) +
+    annotate("segment", x = 1, xend = 3, y = 17, yend = 17) +
+    annotate("text", x = 2, y = 17.8, label = sprintf("p = %.2g", p)) +
+    scale_fill_manual(values = c(pre = "#4E79A7", post_early = "#F28E2B",
+                                 post_late = "#59A14F"), guide = "none") +
+    scale_y_continuous(breaks = seq(0, 16, 4)) +
+    coord_cartesian(ylim = c(0, 18.5)) +
+    labs(x = NULL, y = "Song duration (s)", title = title) +
+    theme_classic()
+}
+
+# 5. Function: Per-mouse raw data plot -----------------------------------------------------
+# Each dot is one song, colored by mouse and spread out side by side within each
+# condition. Large points connected by lines are each mouse's mean; the number
+# under each group is that mouse's song count in that condition.
+# Pass several datasets as named arguments to show them side by side, e.g.
+# plot_by_mouse(Real = songs, Simulated = sim1).
+plot_by_mouse <- function(d, title = NULL) {
+  d <- d |>
+    mutate(full_condition = factor(full_condition, levels = conditions))
+  
+  dodge <- position_dodge(width = 0.8)
+  
+  mouse_summary <- d |>
+    group_by(full_condition, mouse_id) |>
+    summarise(mean_dur = mean(duration), n = n(), .groups = "drop")
+  
+  ggplot(d, aes(full_condition, duration, color = mouse_id)) +
+    geom_point(position = position_jitterdodge(jitter.width = 0.12, dodge.width = 0.8),
+               alpha = 0.35, size = 1) +
+    geom_line(data = mouse_summary,
+              aes(y = mean_dur, group = mouse_id), position = dodge, linewidth = 0.6) +
+    geom_point(data = mouse_summary, aes(y = mean_dur),
+               position = dodge, size = 3) +
+    geom_text(data = mouse_summary, aes(y = -0.8, label = n),
+              position = dodge, size = 2.8, show.legend = FALSE) +
+    scale_y_continuous(breaks = seq(0, 16, 4)) +
+    coord_cartesian(ylim = c(-1.2, 18)) +
+    labs(x = NULL, y = "Song duration (s)", color = "Mouse", title = title,
+         caption = "Small dots: songs. Large dots: mouse means. Numbers: songs per mouse.") +
+    theme_classic()
+}
+```
+
+Plot original data and gather summary information.
+
+```{r include=T}
+fig7c_real <- plot_fig7c(songs, title = "Fig7C Real Data")
+by_mouse_real <- plot_by_mouse(songs, title = "Real Data by Mouse")
+
+params <- estimate_sim_params(songs) #summary info taken from songs
+
+# parameter table for the writeup
+param_table <- tibble(
+  parameter = c("baseline (log s)", "effect post_early", "effect post_late",
+                "mouse_sd", "mouse_cond_sd", "song_sd", "total_sd (implied)"),
+  value = c(params$baseline, params$effects["post_early"], params$effects["post_late"],
+            params$mouse_sd, params$mouse_cond_sd, params$song_sd,
+            sqrt(params$mouse_sd^2 + params$mouse_cond_sd^2 + params$song_sd^2))
 )
+param_table
 
-kable(desc, digits = 2,
-      col.names = c("Condition", "Songs (n)", "Mean duration (s)", "SEM (s)"))
+```
+
+Simulate data using summary parameters from real data.
+
+```{r include=T}
+
+set.seed(2025)
+sim1 <- simulate_songs_real(params)
+write_csv(sim1, here("data/songs_simulated_example.csv"))
+
+bind_rows(real = analyze_like_authors(songs), simulated = analyze_like_authors(sim1),
+          .id = "data")
+
+sim1 |> count(full_condition)   # should be 157 / 153 / 54
 ```
 
 ### Key analysis
 
-Two-sided Mann-Whitney U tests on pooled songs (`reproduce_fig7c.R`, section 2):
+**Reproduction and Simulation** Mann-Whitney U Tests on real data shows that their findings are reproducible using their data and a similar method of analysis, as well as simulated data. (Authors reported p = 1.53e-19).
 
 ```{r include=T}
-pre_late_test <- songs |>
-  filter(full_condition %in% c("pre", "post_late")) |>
-  wilcox.test(duration ~ full_condition, data = _, exact = FALSE)
-pre_late_test
 
-pre_early_test <- songs |>
-  filter(full_condition %in% c("pre", "post_early")) |>
-  wilcox.test(duration ~ full_condition, data = _, exact = FALSE)
-pre_early_test
+analyze_like_authors(songs) #Mann-Whitney Test on real data
+fig7c_real <- plot_fig7c(songs, title = "Fig7C Real Data")
 
-early_late_test <- songs |>
-  filter(full_condition %in% c("post_early", "post_late")) |>
-  wilcox.test(duration ~ full_condition, data = _, exact = FALSE)
-early_late_test
+
+set.seed(2025)
+sim1 <- simulate_songs_real(params)
+write_csv(sim1, here("data/songs_simulated_example.csv"))
+
+bind_rows(real = analyze_like_authors(songs), simulated = analyze_like_authors(sim1),
+          .id = "data")
+
+sim1 |> count(full_condition)   # should be 157 / 153 / 54
+fig7c_sim <- plot_fig7c(sim1, title = "Fig7C Simulated Data")
+
+
+fig7c_real
+fig7c_sim
+
 ```
-
-Pre vs post-late: p = `r signif(pre_late_test$p.value, 3)` (paper: 1.53e-19). Mean song duration falls from `r round(desc$mean_dur[1], 2)` s (pre) to `r round(desc$mean_dur[3], 2)` s (post-late).
-
-Fig. 7C reproduction (`reproduce_fig7c.R`, section 3):
-
-```{r include=T, message=FALSE, warning=FALSE}
-fig7c <- ggplot(songs, aes(x = full_condition, y = duration, fill = full_condition)) +
-  geom_violin(
-    trim = FALSE,
-    color = NA,
-    scale = "width",
-    width = 0.7
-  ) +
-  geom_boxplot(
-    width = 0.2,
-    fill = "grey40",
-    color = "grey40",
-    median.colour = "white",
-    median.linewidth = 0.8,
-    outlier.shape = NA
-  ) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 16, ymax = 30,   
-           fill = "white") +
-  geom_signif(
-    comparisons = list(
-      c("pre", "post_early"),
-      c("pre", "post_late")
-    ),
-    test = "wilcox.test",
-    test.args = list(exact = FALSE),
-    map_signif_level = TRUE,
-    y_position = c(16.8, 18),
-    tip_length = 0.025,
-    textsize = 5,
-    size = 0.5,
-    inherit.aes = FALSE,                                              
-    aes(x = full_condition, y = duration, group = full_condition)     
-  ) +
-  scale_fill_manual(
-    values = c(
-      "pre" = "#4E79A7",         # Blue
-      "post_early" = "#F28E2B",  # Orange
-      "post_late" = "#59A14F"    # Green
-   )) + 
-  scale_y_continuous(
-    breaks = seq(0, 16, by = 4),
-    expand = expansion(mult = c(0, 0))
-  ) +
-  coord_cartesian(ylim = c(0, 16), clip = "off") +                    
-  labs(x = NULL, y = "Song duration (s)") +
-  theme_classic() +
-  theme(plot.margin = margin(t = 70, r = 5, b = 5, l = 5))            
-fig7c
-```
-
-::: {layout-ncol="2"}
-![Original Fig. 7C (Zheng et al., 2025)](../images/figure7c.png)
-:::
-
-#### Songs per mouse
-
-Songs per mouse × condition (`reproduce_fig7c.R`, section 4):
-
-```{r include=T}
-per_mouse <- songs |> count(mouse_id, full_condition) |>
-  pivot_wider(names_from = full_condition, values_from = n, values_fill = 0)
-kable(per_mouse)
-```
-
-All 5 mice sang in every condition, but their contributions are very unequal. In post-late, **UM008 contributes only 1 song while MZ034 contributes 16**. UM008 contributes 39 songs in pre, the joint-highest. The pooled Mann-Whitney test treats every song as an independent observation. As a result, the effective sample size is overstated (songs are nested in 5 mice). In addition, the pre vs post-late contrast partly reflects which mice sang in each condition, not only how songs changed within each mouse.
-
-#### Per-mouse test on the real data
-
-The same test as `analyze_songs()` in the simulation: mean log duration per mouse, then a paired t-test pre vs post-late (`reproduce_fig7c.R`, section 5).
-
-```{r include=T}
-mouse_means <- songs |>
-  filter(full_condition %in% c("pre", "post_late")) |>
-  group_by(mouse_id, full_condition) |>
-  summarise(mean_log_dur = mean(log(duration)), .groups = "drop") |>
-  pivot_wider(names_from = full_condition, values_from = mean_log_dur) |>
-  drop_na(pre, post_late)
-
-mouse_test <- t.test(mouse_means$pre, mouse_means$post_late, paired = TRUE)
-mouse_test
-
-songs |>
-  group_by(mouse_id, full_condition) |>
-  summarise(mean_log_dur = mean(log(duration)), .groups = "drop") |>
-  ggplot(aes(x = full_condition, y = mean_log_dur, group = mouse_id)) +
-  geom_line(alpha = 0.5) +
-  geom_point(size = 2) +
-  labs(x = "Condition", y = "Mean log song duration") +
-  theme_classic()
-```
-
-No mouse was dropped: all `r nrow(mouse_means)` mice have pre and post-late songs. UM008's post-late "mean" is a single song, so its estimate is noisy. Every mouse sang shorter songs in post-late. The paired test is significant (t(`r mouse_test$parameter`) = `r round(mouse_test$statistic, 2)`, p = `r signif(mouse_test$p.value, 2)`), but the evidence is many orders of magnitude weaker than the pooled p = `r signif(pre_late_test$p.value, 3)`.
-
-#### Simulation inputs from the real data
-
-`reproduce_fig7c.R` (section 6) saves these to `data/sim_inputs.rds`, and `dataset_simulations.R` reads them:
-
-```{r include=T}
-sim_inputs <- readRDS(here("data/sim_inputs.rds"))
-sim_inputs[c("n_songs", "baseline_log", "effect_late", "total_sd_log", "mouse_sd")]
-```
-
-The observed effect is a `r round(100 * (1 - exp(sim_inputs$effect_late)), 1)`% reduction in song duration. The between-mouse SD (`r round(sim_inputs$mouse_sd, 2)`) is closest to the grid value `mouse_sd = 0.2`.
-
-#### Pooled vs per-mouse test
-
-`analyze_songs()` from `scripts/dataset_simulations.R` is the function applied to every simulated dataset. Here it is also applied to the real data:
-
-```{r include=T}
-analyze_songs <- function(d) {
-  
-  # Keep only pre and post-late songs
-  d <- d %>%
-    filter(condition %in% c("pre_injection", "post_late"))
-  
-  # Test 1: pooled Mann-Whitney
-  pooled_p <- wilcox.test(
-    song_duration ~ condition,
-    data = d,
-    exact = FALSE
-  )$p.value
-  
-  # Calculate mean log duration for each mouse
-  mouse_means <- d %>%
-    group_by(mouse_id, condition) %>%
-    summarise(
-      mean_log_duration = mean(log(song_duration)),
-      .groups = "drop"
-    ) %>%
-    pivot_wider(
-      names_from = condition,
-      values_from = mean_log_duration
-    )
-  
-  if (anyNA(mouse_means$pre_injection) ||
-      anyNA(mouse_means$post_late) ||
-      nrow(mouse_means) != 5) {
-    stop("Missing mouse-condition observations")
-  }
-  
-  # Test 2: paired t-test using mouse means
-  mouse_p <- t.test(
-    mouse_means$pre_injection,
-    mouse_means$post_late,
-    paired = TRUE
-  )$p.value
-  
-  tibble(
-    pooled_p = pooled_p,
-    mouse_p = mouse_p
-  )
-}
-
-# Apply to the real data
-songs |>
-  transmute(mouse_id,
-            condition = recode(as.character(full_condition), "pre" = "pre_injection"),
-            song_duration = duration) |>
-  analyze_songs()
-```
-
-#### Simulation results
-
-The simulated datasets were generated with `simulate_songs()` in `scripts/dataset_simulations.R` (500 datasets per setting; not rerun here because of run time). The summary of results is loaded below.
-
-```{r include=T, message=FALSE}
-summary_results <- read_csv(here("data/simulation_results_summary.csv"))
-
-# Plot False Positive ----
-summary_results %>%
-  filter(scenario == "Null: false positive rate") %>%
-  pivot_longer(
-    cols = c(pooled_rate, mouse_rate),
-    names_to = "test",
-    values_to = "false_positive_rate"
-  ) %>%
-  ggplot(aes(
-    x = mouse_cond_sd,
-    y = false_positive_rate,
-    color = test
-  )) +
-  geom_line() +
-  geom_point(size = 2) +
-  geom_hline(
-    yintercept = 0.05,
-    linetype = "dashed"
-  ) +
-  facet_grid(
-    composition ~ mouse_sd,
-    labeller = label_both
-  ) +
-  labs(
-    x = "Mouse-condition SD (log scale)",
-    y = "False positive rate",
-    color = "Statistical test"
-  ) +
-  theme_classic()
-
-# Plot for isolating composition effect ----
-summary_results %>%
-  filter(
-    scenario == "Null: false positive rate",
-    mouse_cond_sd == 0
-  ) %>%
-  pivot_longer(
-    cols = c(pooled_rate, mouse_rate),
-    names_to = "test",
-    values_to = "false_positive_rate"
-  ) %>%
-  ggplot(aes(
-    x = mouse_sd,
-    y = false_positive_rate,
-    color = test,
-    linetype = composition,
-    group = interaction(test, composition)
-  )) +
-  geom_line() +
-  geom_point(size = 3) +
-  geom_hline(
-    yintercept = 0.05,
-    linetype = "dashed",
-    color = "grey50"
-  ) +
-  labs(
-    x = "Between-mouse SD (log scale)",
-    y = "False positive rate",
-    color = "Statistical test",
-    linetype = "Mouse composition"
-  ) +
-  theme_classic()
-```
-
-The per-mouse paired t-test keeps its false-positive rate near 5% in every setting. The pooled Mann-Whitney test does so only when there is no mouse × condition variance **and** composition is the same across conditions ("fixed", `mouse_cond_sd = 0`). Its false-positive rate grows with:
-
-- **Mouse × condition variance:** even with `mouse_sd = 0`, `mouse_cond_sd = 0.1` gives about 25–30%, and `0.2` gives about 50–55%.
-- **Unequal composition plus between-mouse variance:** with `mouse_cond_sd = 0` and the real ("observed") composition, the false-positive rate rises from 9% (`mouse_sd = 0.1`) to 19% (`0.2`) to 31% (`0.28`). The "fixed" composition stays near 5%.
-
-At settings close to the real data (`mouse_sd ≈ 0.2`, observed composition), the pooled test rejects a true null 19–57% of the time, depending on `mouse_cond_sd`. When the true effect equals the observed reduction, both tests detect it almost always (power ≥ 0.88). The analyses as specified in the analysis plan.
-
-*Side-by-side graph with original graph is ideal here*
 
 ### Exploratory analyses
 
