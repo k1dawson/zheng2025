@@ -213,30 +213,44 @@ plot_fig7c <- function(d, title = NULL) {
 # under each group is that mouse's song count in that condition.
 # Pass several datasets as named arguments to show them side by side, e.g.
 # plot_by_mouse(Real = songs, Simulated = sim1).
+cond_labels  <- c(pre = "Pre", post_early = "Post-early", post_late = "Post-late")
+mouse_colors <- c("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#D55E00")
+
 plot_by_mouse <- function(d, title = NULL) {
   d <- d |>
     mutate(full_condition = factor(full_condition, levels = conditions))
   
-  dodge <- position_dodge(width = 0.8)
-  
   mouse_summary <- d |>
     group_by(full_condition, mouse_id) |>
-    summarise(mean_dur = mean(duration), n = n(), .groups = "drop")
+    summarise(mean_dur = mean(duration),
+              sem_dur  = sd(duration) / sqrt(n()),   # NA when a mouse has 1 song
+              n = n(), .groups = "drop")
   
   ggplot(d, aes(full_condition, duration, color = mouse_id)) +
-    geom_point(position = position_jitterdodge(jitter.width = 0.12, dodge.width = 0.8),
-               alpha = 0.35, size = 1) +
+    geom_jitter(width = 0.15, height = 0, alpha = 0.3, size = 1.2, stroke = 0) +
     geom_line(data = mouse_summary,
-              aes(y = mean_dur, group = mouse_id), position = dodge, linewidth = 0.6) +
-    geom_point(data = mouse_summary, aes(y = mean_dur),
-               position = dodge, size = 3) +
-    geom_text(data = mouse_summary, aes(y = -0.8, label = n),
-              position = dodge, size = 2.8, show.legend = FALSE) +
+              aes(y = mean_dur, group = mouse_id), linewidth = 0.9) +
+    geom_errorbar(data = mouse_summary,
+                  aes(y = mean_dur, ymin = mean_dur - sem_dur, ymax = mean_dur + sem_dur),
+                  width = 0.08, linewidth = 0.8, na.rm = TRUE) +
+    geom_point(data = mouse_summary, aes(y = mean_dur), size = 3) +
+    # Only the song counts are spread out, so each mouse's number stays readable
+    geom_text(data = mouse_summary, aes(y = -0.8, label = n, group = mouse_id),
+              position = position_dodge(width = 0.8), size = 3.3,
+              fontface = "bold", show.legend = FALSE) +
+    scale_color_manual(values = mouse_colors) +
+    scale_x_discrete(labels = cond_labels) +
     scale_y_continuous(breaks = seq(0, 16, 4)) +
     coord_cartesian(ylim = c(-1.2, 18)) +
     labs(x = NULL, y = "Song duration (s)", color = "Mouse", title = title,
-         caption = "Small dots: songs. Large dots: mouse means. Numbers: songs per mouse.") +
-    theme_classic()
+         caption = "Small dots: songs. Large dots and bars: mouse mean \u00b1 SEM.\nNumbers: songs per mouse.") +
+    theme_classic(base_size = 14) +
+    theme(axis.text     = element_text(color = "black"),
+          axis.title    = element_text(face = "bold"),
+          legend.title  = element_text(face = "bold"),
+          plot.title    = element_text(face = "bold"),
+          plot.caption  = element_text(color = "grey30", size = 10, hjust = 0),
+          panel.grid.major.y = element_line(color = "grey92"))
 }
 ```
 
@@ -301,6 +315,17 @@ fig7c_sim
 ```
 
 ### Exploratory analyses
+
+I also did some by-mouse visualizations to show how composition varies by condition. N
+
+```{r include=T}
+by_mouse_real <- plot_by_mouse(songs, title = "Real Mice")
+
+by_mouse_sim <- plot_by_mouse(sim1, title = "Simulated Mice")
+
+by_mouse_real
+by_mouse_sim
+```
 
 ## Discussion
 
