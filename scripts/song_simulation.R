@@ -116,7 +116,7 @@ simulate_songs_real <- function(params, effect_late = NULL, resample_counts = FA
 # Two-sided Mann-Whitney on all songs pooled, pre vs post_late (as in Fig 7C).
 analyze_like_authors <- function(d) {
   d2 <- filter(d, full_condition %in% c("pre", "post_late")) |> droplevels()
-  test <- wilcox.test(duration ~ full_condition, data = d2, exact = FALSE)
+  test <- wilcox.test(duration ~ full_condition, data = d2, exact = TRUE)
   tibble(
     p_value       = test$p.value,
     mean_pre      = mean(d2$duration[d2$full_condition == "pre"]),
