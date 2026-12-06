@@ -16,7 +16,7 @@ format:
 
 This is a reproducibility report for Zheng *et al.*'s work in *Current Biology* (2025). This paper looks at the role of the caudolateral periaqueductal gray (clPAG) in song production in singing mice. For this paper, I am only focusing on the neural silencing experiment displayed in figure 7, which shows that synaptic silencing in the clPAG with tetanus toxin light chain (TeLC) progressively shortens song duration in male singing mice (n = 5).
 
-This project has two parts. **(1) Reproduction:** I reproduce Figure 7C. The key analysis is a two-sided Mann-Whitney U test comparing song duration pre vs post-late injection (paper: p = 1.53e-19). I gather summary information from their real dataset using their pipeline, and use it to generate simulated datasets for this analysis. **(2) Simulation:** the authors' test pools every song from all 5 mice and treats each song as independent, even though songs are nested within mice and each mouse contributes a very different number of songs to each condition. I simulate datasets, with inputs estimated from the real data, to find when this pooled test's false-positive rate exceeds 5%. I compare it with a per-mouse test (paired t-test on mouse-level mean log duration).
+This project has two parts. **(1) Reproduction:** I reproduce Figure 7C. The key analysis is a two-sided Mann-Whitney U test comparing song duration pre vs post-late injection (paper: p = 1.53e-19). I gather summary information from their real dataset using their pipeline, and use it to generate simulated datasets for this analysis. **(2) Simulation:** the authors' test pools every song from all 5 mice and treats each song as independent, even though songs are nested within mice and each mouse contributes a different number of songs to each condition. I simulate datasets, with inputs estimated from the real data, to compare false-positive between the authors' pooled test (Mann-Whitney) and a paired t-test which maintains mouse-specific differences. 
 
 ### Justification for choice of study
 
@@ -152,9 +152,6 @@ simulate_songs_real <- function(params, effect_late = NULL, resample_counts = FA
 }
 ```
 
-Following the paper, I computed descriptives per condition and ran a two-sided Mann-Whitney U test (\`wilcox.test\`, \`exact = FALSE\`) on pooled songs, pre vs post-late (plus pre vs post-early and post-early vs post-late). I then re-plotted Fig. 7C, tabulated songs per mouse × condition, and ran a per-mouse paired t-test on mean log duration (n = 5 mice).
-
-### Description of Simulation Portion
 
 ### Differences from original study
 
@@ -181,7 +178,7 @@ I am currently still in the process of understanding how they did the data analy
 # Two-sided Mann-Whitney on all songs pooled, pre vs post_late (as in Fig 7C).
 rank_sum_test <- function(d) {
   d2 <- filter(d, full_condition %in% c("pre", "post_late")) |> droplevels()
-  test <- wilcox.test(duration ~ full_condition, data = d2, exact = TRUE)
+  test <- wilcox.test(duration ~ full_condition, data = d2, exact = FALSE)
   
   # Cohen's d on pooled songs (log scale), pre - post_late
   pre  <- log(d2$duration[d2$full_condition == "pre"])
@@ -219,7 +216,7 @@ paired_t_test <- function(d) {
 }
 ```
 
-4.  Function: Fig 7C-style plot
+**4.  Function: Fig 7C-style plot**
 
 ```{r include=T}
 plot_fig7c <- function(d, title = NULL) {
@@ -239,7 +236,7 @@ plot_fig7c <- function(d, title = NULL) {
 }
 ```
 
-5.  Function: Per-mouse raw data plot
+**5.  Function: Per-mouse raw data plot**
 
 ```{r include=T}
 # Each dot is one song, colored by mouse and spread out side by side within each
@@ -288,7 +285,7 @@ plot_by_mouse <- function(d, title = NULL) {
 }
 ```
 
-Plot original data and gather summary information.
+**Plot original data and gather summary information.**
 
 ```{r include=T}
 fig7c_real <- plot_fig7c(songs, title = "Fig7C Real Data")
@@ -308,7 +305,7 @@ param_table
 
 ```
 
-Simulate data using summary parameters from real data.
+**Simulate data using summary parameters from real data.**
 
 ```{r include=T}
 
