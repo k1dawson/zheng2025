@@ -1,0 +1,8 @@
+parameter,value
+baseline (log s),2.0762369221384946
+effect post_early,-0.35265046946323886
+effect post_late,-0.5539225464817963
+mouse_sd,0.17555619866385389
+mouse_cond_sd,0.06398017037237705
+song_sd,0.2533882180031772
+total_sd (implied),0.314831748896147
