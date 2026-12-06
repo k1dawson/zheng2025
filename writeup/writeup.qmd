@@ -4,7 +4,7 @@ author: "Kana Dawson (kdawson@ucsd.edu)"
 date: "`r format(Sys.time(), '%B %d, %Y')`"
 format:
   html:
-    code-fold: true
+    code-fold: false
     toc: true
     toc_depth: 3
     embed-resources: true
@@ -16,7 +16,7 @@ format:
 
 This is a reproducibility report for Zheng *et al.*'s work in *Current Biology* (2025). This paper looks at the role of the caudolateral periaqueductal gray (clPAG) in song production in singing mice. For this paper, I am only focusing on the neural silencing experiment displayed in figure 7, which shows that synaptic silencing in the clPAG with tetanus toxin light chain (TeLC) progressively shortens song duration in male singing mice (n = 5).
 
-This project has two parts. **(1) Reproduction:** I reproduce Figure 7C. The key analysis is a two-sided Mann-Whitney U test comparing song duration pre vs post-late injection (paper: p = 1.53e-19). I gather summary information from their real dataset using their pipeline, and use it to generate simulated datasets for this analysis. **(2) Simulation:** the authors' test pools every song from all 5 mice and treats each song as independent, even though songs are nested within mice and each mouse contributes a different number of songs to each condition. I simulate datasets, with inputs estimated from the real data, to compare false-positive between the authors' pooled test (Mann-Whitney) and a paired t-test which maintains mouse-specific differences. 
+This project has two parts. **(1) Reproduction:** I reproduce Figure 7C. The key analysis is a two-sided Mann-Whitney U test comparing song duration pre vs post-late injection (paper: p = 1.53e-19). I gather summary information from their real dataset using their pipeline, and use it to generate simulated datasets for this analysis. **(2) Simulation:** the authors' test pools every song from all 5 mice and treats each song as independent, even though songs are nested within mice and each mouse contributes a different number of songs to each condition. I simulate datasets, with inputs estimated from the real data, to compare false-positive between the authors' pooled test (Mann-Whitney) and a paired t-test which maintains mouse-specific differences.
 
 ### Justification for choice of study
 
@@ -152,7 +152,6 @@ simulate_songs_real <- function(params, effect_late = NULL, resample_counts = FA
 }
 ```
 
-
 ### Differences from original study
 
 The song extraction is the authors' Python code, unchanged. All downstream analysis is in R instead of Python. The simulation is an addition and is not part of the original paper.
@@ -171,27 +170,40 @@ I am currently still in the process of understanding how they did the data analy
 
 ### The following are important functions for analysis and plotting:
 
-**3.  Function: Mann-Whitney test and Paired t-Test** 
+**3. Functions: Mann-Whitney test and Paired t-Test**
+
+rank_sum_test(): This function reproduces the authors' analysis in Fig. 7C. It keeps pre and post-late songs and pools all songs from the five mice. All songs are ranked together, and the Mann-Whitney U statistic is the sum of the pre ranks minus its minimum possible value, n₁(n₁+1)/2. Under the null hypothesis, U has mean n₁n₂/2 and a known variance (adjusted for tied ranks). The p-value comes from the normal approximation with a continuity correction, two-sided, the same method as the authors' Python analysis. I calculated this by hand instead of using wilcox.test(), because in my R version (4.6.1) wilcox.test() returned p = 0 for this data even though the test statistic (W = 7739) was correct. The by-hand calculation gives p = 1.53e-19, the value in the paper, and matches wilcox.test() in an older R version (4.3.3). The test treats every song as independent. The function also returns mean duration per condition and Cohen's d on log duration.
+
+paired_t_test(): This function runs the analysis at the level of the mouse instead of the song. It keeps only pre and post-late songs and averages log duration within each mouse in each condition, which gives one pre value and one post-late value per mouse. Any mouse missing a condition is dropped. A paired t-test then checks whether the mean pre-to-post-late difference across mice is different from zero. Pairing removes the differences between mice, because each mouse is compared with itself. Each mouse counts once, however many songs it sang, so UM008's single post-late song counts as much as MZ034's sixteen. The sample size is the number of mice (n = 5), not the number of songs. The function returns the p-value, the number of mice used, the per-mouse mean durations back-transformed to seconds (the geometric mean of each mouse, then averaged across mice), and Cohen's d_z, which is the mean of the per-mouse differences divided by their standard deviation.
 
 ```{r include=T}
 
-# Two-sided Mann-Whitney on all songs pooled, pre vs post_late (as in Fig 7C).
+# Two-sided Mann-Whitney U test on all songs pooled, pre vs post_late (as in Fig 7C).
+# The p-value is calculated by hand with the normal approximation (see text).
 rank_sum_test <- function(d) {
   d2 <- filter(d, full_condition %in% c("pre", "post_late")) |> droplevels()
-  test <- wilcox.test(duration ~ full_condition, data = d2, exact = FALSE)
+  pre_dur  <- d2$duration[d2$full_condition == "pre"]
+  late_dur <- d2$duration[d2$full_condition == "post_late"]
+  n1 <- length(pre_dur); n2 <- length(late_dur); N <- n1 + n2
+  
+  # Mann-Whitney U (= R's W): rank all songs together, sum the pre ranks
+  r <- rank(c(pre_dur, late_dur))
+  W <- sum(r[1:n1]) - n1 * (n1 + 1) / 2
+  
+  # normal approximation with tie and continuity correction
+  ties  <- table(r)
+  mu    <- n1 * n2 / 2
+  sigma <- sqrt(n1 * n2 / 12 * ((N + 1) - sum(ties^3 - ties) / (N * (N - 1))))
+  z     <- (W - mu - sign(W - mu) * 0.5) / sigma
+  p     <- 2 * pnorm(-abs(z))
   
   # Cohen's d on pooled songs (log scale), pre - post_late
-  pre  <- log(d2$duration[d2$full_condition == "pre"])
-  late <- log(d2$duration[d2$full_condition == "post_late"])
-  sd_pooled <- sqrt(((length(pre) - 1) * var(pre) + (length(late) - 1) * var(late)) /
-                      (length(pre) + length(late) - 2))
+  pre <- log(pre_dur); late <- log(late_dur)
+  sd_pooled <- sqrt(((n1 - 1) * var(pre) + (n2 - 1) * var(late)) / (N - 2))
   
-  tibble(
-    p_value        = test$p.value,
-    mean_pre       = mean(exp(pre)),
-    mean_post_late = mean(exp(late)),
-    cohens_d       = (mean(pre) - mean(late)) / sd_pooled
-  )
+  tibble(W = W, z = z, p_value = p,
+         mean_pre = mean(pre_dur), mean_post_late = mean(late_dur),
+         cohens_d = (mean(pre) - mean(late)) / sd_pooled)
 }
 
 # Paired t-Test that takes mean log duration for each mouse in each condition (compares between conditions)
@@ -216,7 +228,7 @@ paired_t_test <- function(d) {
 }
 ```
 
-**4.  Function: Fig 7C-style plot**
+**4. Function: Fig 7C-style plot** This function replicates the original plot in figure 7c shown in the original paper. It takes a dataset formatted the same way as the songs dataframe.
 
 ```{r include=T}
 plot_fig7c <- function(d, title = NULL) {
@@ -236,7 +248,7 @@ plot_fig7c <- function(d, title = NULL) {
 }
 ```
 
-**5.  Function: Per-mouse raw data plot**
+**5. Function: Per-mouse raw data plot** This function generates a by-mouse visualization of the data, which helps show the shape of the raw data and the variation between mice, condition, and mouse x condition.
 
 ```{r include=T}
 # Each dot is one song, colored by mouse and spread out side by side within each
@@ -285,11 +297,12 @@ plot_by_mouse <- function(d, title = NULL) {
 }
 ```
 
-**Plot original data and gather summary information.**
+### Re-analyze real data, replicate original plot in R.
+
+**Re-analyze original data and gather summary information.** This chunk runs the rank_sum_test() function on the original songs df. As shown in the resulting tibble, the p value is exactly the same as reported in the paper (p = 1.53e-19). Then, I use estimate_sim_params() to get the necessary info on condition effect size and variation between mice, condition by mouse, and song. These parameters are used to simulate datasets.
 
 ```{r include=T}
-fig7c_real <- plot_fig7c(songs, title = "Fig7C Real Data")
-by_mouse_real <- plot_by_mouse(songs, title = "Real Data by Mouse")
+real_analysis <- rank_sum_test(songs)
 
 params <- estimate_sim_params(songs) #summary info taken from songs
 
@@ -301,42 +314,34 @@ param_table <- tibble(
             params$mouse_sd, params$mouse_cond_sd, params$song_sd,
             sqrt(params$mouse_sd^2 + params$mouse_cond_sd^2 + params$song_sd^2))
 )
+
+real_analysis
 param_table
 
 ```
 
-**Simulate data using summary parameters from real data.**
+### Key analysis
+
+**Simulate example dataset and test like authors.** Here, I plug the parameters into the simulation function. I create example dataset sim1, run the same Wilcoxon test on it and report the results compared to those of the real data. As a sanity check, I make sure the number of songs in each condition matches those in the original dataset. \*I set a seed for the sake of continuity, but the seed can be changed to experiment with the results. I increase the number of datasets simulated in later testing.
 
 ```{r include=T}
 
-set.seed(205)
+set.seed(123)
 sim1 <- simulate_songs_real(params)
 write_csv(sim1, here("data/songs_simulated_example.csv"))
 
-bind_rows(real = rank_sum_test(songs), simulated = rank_sum_test(sim1),
+real_vs_sim_summary <- bind_rows(real = rank_sum_test(songs), simulated = rank_sum_test(sim1),
           .id = "data")
 
+real_vs_sim_summary
 sim1 |> count(full_condition)   # should be 157 / 153 / 54
 ```
 
-### Key analysis
-
-**Reproduction and Simulation** Mann-Whitney U Tests on real data shows that their findings are reproducible using their data and a similar method of analysis, as well as simulated data. (Authors reported p = 1.53e-19).
+**Reproduction and Simulation Plots** I am able to reproduce the original plot in R and simulated data plots similarly. Therefore, these results are reproducible using the same data and/or the same analysis methods as the authors.
 
 ```{r include=T}
 
-rank_sum_test(songs) #Mann-Whitney Test on real data
 fig7c_real <- plot_fig7c(songs, title = "Fig7C Real Data")
-
-
-set.seed(205)
-sim1 <- simulate_songs_real(params)
-write_csv(sim1, here("data/songs_simulated_example.csv"))
-
-bind_rows(real = rank_sum_test(songs), simulated = rank_sum_test(sim1),
-          .id = "data")
-
-sim1 |> count(full_condition)   # should be 157 / 153 / 54
 fig7c_sim <- plot_fig7c(sim1, title = "Fig7C Simulated Data")
 
 
@@ -347,7 +352,15 @@ fig7c_sim
 
 ### Exploratory analyses
 
-I also did some by-mouse visualizations to show how composition varies by condition.
+I also did some by-mouse visualizations to show how composition varies by condition. This is largely an exploratory visualization to look at different types of variance in the real data.
+
+Notice:
+
+1.  Each mouse displays a decrease in song duration across conditions.
+
+2.  Composition of songs in each condition (representation of each mouse) changes. The frequency of song production varies by mouse and by condition.
+
+This brings up an issue for the method of analysis used in the original paper. The authors choice test: the Mann-Whitney U-test or Wilcoxon rank-sum, blindly compares the ranked datapoints across conditions, without accounting for differences between subjects or between condition composition. It is typically used for between-subjects data and thus assumes all datapoints are independent of each other. This does not fit this within-subjects data.
 
 ```{r include=T}
 by_mouse_real <- plot_by_mouse(songs, title = "Real Mice")
@@ -358,7 +371,7 @@ by_mouse_real
 by_mouse_sim
 ```
 
-On top of that, I also tested the efficacy of the Mann-Whitney U-Test for this data. Also known as Wilcoxon rank-sum test, this significance test falsely assumes each datapoint in each condition is independent. For this study, this is false, which can lead to inflated significance and low p-values where there is no effect. As shown, it seems that the Mann-Whitney test has a false positive rate of around 20%.
+I tested the efficacy of the Mann-Whitney U-Test for this data to see if it can lead to inflated significance and low p-values where there is no effect. I simulated 1000 datasets at each of two effect sizes: null (0) and observed (-.55), and ran the rank-sum test to look at significance rates. As shown, it seems that the Mann-Whitney test has a false positive rate of around 20%, which is much higher than the standard criteria of 5% at p\<0.05. \*Note, the observed effect size is taken from the real parameters (param_table), and does not represent any standardized effect size. It is a raw effect calculated using mean of log duration between the pre-injection and post-late condition.
 
 ```{r include=T}
 
@@ -379,7 +392,7 @@ rank_sum_results <- sim_p |>
 rank_sum_results
 ```
 
-To follow up, I did the same thing but with a paired t-test instead.
+To follow up, I did the same thing but with a paired t-test instead. A Paired t-Test uses before-and-after scores for each subject, thus maintaining the relation between datapoints for each individual mouse. As shown, it gives a false positive rate of around 5%, which is exactly what we would expect for p\<0.05. It also has a very high rate of significance reported at the observed effect size.
 
 ```{r include=T}
 
@@ -398,6 +411,13 @@ paired_t_results <- sim_p_t |>
 paired_t_results
 ```
 
+I checked what would happen if the authors had used a paired t-test on the real data instead of a Mann-Whitney. The resulting p value is not as small as that resulting from the Mann-Whitney, but it is still very small (p\<0.01). The effect size is very large because this test takes into account the correlation of scores for all participants across conditions.
+
+```{r include=T}
+real_paired_t <- paired_t_test(songs)
+real_paired_t
+```
+
 ## Discussion
 
 ### Summary of Reproduction Attempt
@@ -408,6 +428,6 @@ The reproduction succeeded. Running the authors' song-extraction pipeline on the
 
 The effect itself is robust: every one of the 5 mice sang shorter songs in post-late than in pre, and the per-mouse paired test is significant (p ≈ 0.004). The pooled p = 1.53e-19, however, comes from treating \~200 songs from 5 animals as independent. The simulation shows that, with between-mouse variance and composition imbalance like those in the real data (UM008: 1 post-late song; MZ034: 16), the pooled test's false-positive rate can be several times the nominal 5%. The paper's conclusion is supported, but a mouse-level analysis (n = 5) better describes the strength of the evidence.
 
-My earlier failure to match the authors' durations (\~4 s vs \~8 s) came from filtering notes on the uncurated `type` label. In this paper, song duration is a model-derived quantity (the RANSAC-fitted extent of GMM-classified S1 segments). Running the authors' own code was necessary to reproduce it.
+I am not really sure why the authors chose to use a Mann-Whitney U-Test for this data instead of the paired t-test. It doesn't really help their argument, as using the paired t-test still gives a significant result and displays a large Cohen's dz. This choice would be an issue for replication if the effect size was much smaller, but because the effect is so large and robust across mice it seems to be fairly insignificant here.
 
-The simulation assumes log-normal durations and normally distributed mouse effects, and with only 5 mice the per-mouse test has limited power for small effects (≈0.15–0.75 for a 15% reduction). I did not contact the original authors.
+The simulation assumes log-normal durations and normally distributed mouse effects, and with only 5 mice the per-mouse test has limited power for small effects. I did not contact the original authors.
