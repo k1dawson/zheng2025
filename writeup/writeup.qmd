@@ -40,36 +40,9 @@ In this paper, they tested whether inhibition of the brain area clPAG causes a d
 
 ### Original Dataset
 
-For my reproduction, I used the authors' own vocalization data sourced from their dryad dataset (as noted in the publication). Songs were extracted with the authors' own code (`original_paper/orig_pipeline/events.py`), the necessary cells from this script are located in `scripts/extract_songs.py`, which must be run first. It was run in Python and writes `data/songs_real.csv`, one row per song. The pipeline works as follows: (1) `compute_window_features` slides a 7-note window along each male's note sequence and keeps windows whose notes are evenly spaced (max log10 inter-onset interval ≤ −1 and normalized RMSE ≤ 0.15). (2) `merge_stereotypy_windows` joins kept windows into continuous segments when they are separated by ≤ 0.5 s or ≤ 5 notes. (3) `characterize_segments` fits a RANSAC regression of note rate against note index within each segment, which captures the characteristic steady slowing of notes across a song. (4) `classify_segments` scales and PCA-projects the segment features, then uses the authors' pre-trained GMM to label each segment S1, S2 or S3; **S1 segments are songs**. (5) `analyze_song_patterning` defines song duration as the RANSAC-fitted end minus the fitted start of each S1 segment. Eight recording hours without a curated features file are skipped, as in the authors' notebook. Everything after this step is done in R; this report reads the CSV and does not rerun Python.
+For my reproduction, I used the authors' own vocalization data sourced from their dryad dataset (as noted in the publication). Songs were extracted with the authors' own code (`original_paper/orig_pipeline/events.py`), the necessary cells from this script are located in `scripts/extract_songs.py`, which must be run first. It was run in Python and writes `data/songs_real.csv`, one row per song. The pipeline works as follows: (1) `compute_window_features` slides a 7-note window along each male's note sequence and keeps windows whose notes are evenly spaced (max log10 inter-onset interval ≤ −1 and normalized RMSE ≤ 0.15). (2) `merge_stereotypy_windows` joins kept windows into continuous segments when they are separated by ≤ 0.5 s or ≤ 5 notes. (3) `characterize_segments` fits a RANSAC regression of note rate against note index within each segment, which captures the characteristic steady slowing of notes across a song. (4) `classify_segments` scales and PCA-projects the segment features, then uses the authors' pre-trained GMM to label each segment S1, S2 or S3; **S1 segments are songs**. (5) `analyze_song_patterning` defines song duration as the RANSAC-fitted end minus the fitted start of each S1 segment. Eight recording hours without a curated features file are skipped, as in the authors' notebook.
 
-### Parameter Extraction
-
-### 
-
-Following the paper, I computed descriptives per condition and ran a two-sided Mann-Whitney U test (\`wilcox.test\`, \`exact = FALSE\`) on pooled songs, pre vs post-late (plus pre vs post-early and post-early vs post-late). I then re-plotted Fig. 7C, tabulated songs per mouse × condition, and ran a per-mouse paired t-test on mean log duration (n = 5 mice).
-
-### Description of Simulation Portion
-
-### Differences from original study
-
-The song extraction is the authors' Python code, unchanged. All downstream analysis is in R instead of Python. The simulation is an addition and is not part of the original paper.
-
-## Project Progress Check 1
-
-### Measure of success
-
-1.  **Reproduction:** song counts match the paper (157 / 153 / 54 for pre / post-early / post-late), and the pre vs post-late Mann-Whitney p-value is of the same order as 1.53e-19.
-2.  **Simulation:** identify under which conditions (between-mouse variance, mouse × condition variance, song composition) the pooled test's false-positive rate exceeds the nominal 5%.
-
-### Pipeline progress
-
-I am currently still in the process of understanding how they did the data analysis themselves. It is hard for me to understand exactly what they did because I don't read python very well. So far, I have loaded their data into R (all vocal notes made by all mice in all sessions), and filtered out only male song notes and done some very basic plotting. I have found that song note duration follows the same trend in decreasing across conditions for all mice. I have been attempting to compare average song duration (replicating same figure with the same data) but I am struggling to translate the exact methods into R from jupyter notebook. The findings are still the same according to the plots, but the average song durations are much shorter in my code compared to the way they calculate song duration. I am working on getting the parameters right so that I am capturing song duration accurately from individual notes.
-
-## Results
-
-### Data preparation
-
-Songs were extracted with `scripts/extract_songs.py` (run that first). Here I load the resulting CSV and format it correctly.
+Then, I read the CSV of songs from scripts/extract_songs.py into R and fix the formatting of conditions. Everything after this step is done in R; this report reads the CSV and does not rerun Python.
 
 ```{r include=T, message=FALSE, warning=FALSE}
 # Load Libraries ----
@@ -82,9 +55,9 @@ songs <- read_csv(here("data/songs_real.csv")) |>
                                  levels = c("pre", "post_early", "post_late")))
 ```
 
-**The following are important functions for analysis and plotting:**
+### Parameter Extraction
 
-1.  Function: Estimate simulation parameters from the real data
+**1. Function: Estimate simulation parameters from the real data.** In order to simulate the dataset, I have to pull relevant summary information from the songs dataset. Here is a function estimate_sim_params() that splits the data into mouse x condition cells. First, songs were summarised within each cell (mean, variance and number of songs). Song-level variance was estimated as the pooled within-cell variance, weighted by each cell's degrees of freedom (song_sd = 0.25). Each cell mean was then split into a grand mean, a mouse component, a condition component and a residual mouse × condition component. Because cell means also vary through sampling noise (song variance ÷ number of songs), the expected noise was subtracted from the variance of the residuals to estimate mouse × condition variance (mouse_cond_sd = 0.06). The same correction was applied to the variance of the five mouse averages to estimate between-mouse variance (mouse_sd = 0.18). Condition effects were defined as the difference in mean log duration from pre, averaging across mice so that each mouse is weighted equally regardless of how many songs it produced (post-early = −0.31; post-late = −0.55, a 43% reduction). Because only five mice contribute to the between-mouse estimate, it is imprecise. I therefore also simulated a grid of mouse_sd and mouse_cond_sd values around these estimates. The function outputs all parameters as a list.
 
 ```{r include=T}
 
@@ -142,7 +115,9 @@ estimate_sim_params <- function(songs) {
 }
 ```
 
-2.  Function: Simulate one dataset
+### Simulating Data
+
+**2. Function: Simulate one dataset.** Each simulated dataset was generated with simulate_songs_real() from the estimated parameters. It keeps the real number of songs in each mouse × condition cell (e.g., 39 pre and 1 post-late song for UM008), so simulated datasets reproduce the unbalanced design of the real data. For each dataset, a mouse effect is drawn for each of the five mice from N(0, mouse_sd), and a mouse × condition effect is drawn for each cell from N(0, mouse_cond_sd). Each song's log duration is then the baseline (mean log duration in pre), plus the effect of its condition, its mouse effect, its mouse × condition effect, and song-level noise drawn from N(0, song_sd). The result is exponentiated to give a duration in seconds. Songs from the same mouse therefore share a mouse effect, and songs from the same mouse and condition share a mouse × condition effect, which reproduces the nesting of songs within mice. The post-late effect can be set to the observed value (−0.55), to 0 to simulate no treatment effect, or to any other value such as log(0.85) for a 15% reduction. Optionally, the number of songs per cell can be redrawn from a multinomial distribution with the real per-condition totals and per-mouse shares, so that composition varies from one dataset to the next.
 
 ```{r include=T}
 # effect_late: set to 0 to simulate "no treatment effect"; NULL uses the real estimate.
@@ -177,7 +152,29 @@ simulate_songs_real <- function(params, effect_late = NULL, resample_counts = FA
 }
 ```
 
-3.  Function: Mann-Whitney test and Paired t-Test
+Following the paper, I computed descriptives per condition and ran a two-sided Mann-Whitney U test (\`wilcox.test\`, \`exact = FALSE\`) on pooled songs, pre vs post-late (plus pre vs post-early and post-early vs post-late). I then re-plotted Fig. 7C, tabulated songs per mouse × condition, and ran a per-mouse paired t-test on mean log duration (n = 5 mice).
+
+### Description of Simulation Portion
+
+### Differences from original study
+
+The song extraction is the authors' Python code, unchanged. All downstream analysis is in R instead of Python. The simulation is an addition and is not part of the original paper.
+
+## Project Progress Check 1
+
+### Measure of success
+
+Song counts match the paper (157 / 153 / 54 for pre / post-early / post-late), and the pre vs post-late Mann-Whitney p-value is of the same order as 1.53e-19.
+
+### Pipeline progress
+
+I am currently still in the process of understanding how they did the data analysis themselves. It is hard for me to understand exactly what they did because I don't read python very well. So far, I have loaded their data into R (all vocal notes made by all mice in all sessions), and filtered out only male song notes and done some very basic plotting. I have found that song note duration follows the same trend in decreasing across conditions for all mice. I have been attempting to compare average song duration (replicating same figure with the same data) but I am struggling to translate the exact methods into R from jupyter notebook. The findings are still the same according to the plots, but the average song durations are much shorter in my code compared to the way they calculate song duration. I am working on getting the parameters right so that I am capturing song duration accurately from individual notes.
+
+## Results
+
+### The following are important functions for analysis and plotting:
+
+**3.  Function: Mann-Whitney test and Paired t-Test** 
 
 ```{r include=T}
 
