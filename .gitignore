@@ -52,5 +52,6 @@ rsconnect/
 *_files/
 # html files (output by Quarto)
 *.html
+!writeup/writeup.html
 # Python
 __pycache__/
