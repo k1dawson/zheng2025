@@ -61,40 +61,47 @@ songs <- read_csv(here("data/songs_real.csv")) |>
 
 conditions <- c("pre", "post_early", "post_late")
 
-
 estimate_sim_params <- function(songs) {
   
   # mean, variance and count of log duration in each mouse x condition cell
-  cell <- songs |>
-    mutate(log_dur = log(duration),
-           full_condition = factor(full_condition, levels = conditions)) |>
-    group_by(mouse_id, full_condition) |>
-    summarise(m = mean(log_dur), v = var(log_dur), n = n(), .groups = "drop")
+  cell <- songs |> #take songs
+    mutate(log_dur = log(duration), # new column, log(dur)
+           full_condition = factor(full_condition, levels = conditions)) |> # set up conditions
+    group_by(mouse_id, full_condition) |> # group into cells
+    summarise(m = mean(log_dur), v = var(log_dur), n = n(), .groups = "drop") # summarize mean, variance, # mice for each cell, drop grouping from result
   
   n_mice <- n_distinct(cell$mouse_id)
   n_cond <- n_distinct(cell$full_condition)
   stopifnot(nrow(cell) == n_mice * n_cond)  # every mouse appears in every condition
   
   # song level: pooled within-cell variance (cells with 1 song have no variance)
-  song_var <- with(filter(cell, n > 1), sum(v * (n - 1)) / sum(n - 1))
+  song_var <- with(filter(cell, n > 1), sum(v * (n - 1)) / sum(n - 1)) # within cells with more than 1 song, take raw sum of squared deviation for all cells and divide each by its degrees of freedom 
   
   # cell means = grand mean + mouse part + condition part + interaction
   cell <- cell |>
-    group_by(mouse_id)       |> mutate(mouse_m = mean(m)) |>
-    group_by(full_condition) |> mutate(cond_m  = mean(m)) |>
+    group_by(mouse_id)       |> mutate(mouse_m = mean(m)) |> # column for mean by mice (across cells)
+    group_by(full_condition) |> mutate(cond_m  = mean(m)) |> # col for mean by condition
     ungroup() |>
-    mutate(resid = m - mouse_m - cond_m + mean(m))
+    mutate(resid = m - mouse_m - cond_m + mean(m)) # col for resid: mouse x cond interaction
   
-  # sampling noise in a cell mean is song_var / n
+  # sampling noise in a cell mean is song_var / n songs
   noise_cell <- mean(song_var / cell$n)
   
   # mouse x condition: interaction variance minus sampling noise
-  interaction_var <- sum(cell$resid^2) / ((n_mice - 1) * (n_cond - 1))
+  # The spread of the residuals (divided by the interaction's degrees of
+  # freedom, (5-1)*(3-1) = 8) contains real interaction + sampling noise.
+  interaction_var <- sum(cell$resid^2) / ((n_mice - 1) * (n_cond - 1)) 
   mouse_cond_var  <- max(interaction_var - noise_cell, 0)
   
   # mouse: variance of mouse averages minus what interaction + noise add to them
-  mouse_avg   <- cell |> distinct(mouse_id, mouse_m) |> pull(mouse_m)
-  mouse_var   <- max(var(mouse_avg) - (mouse_cond_var + noise_cell) / n_cond, 0)
+  # Take the 5 mouse averages and compute their variance. That spread contains:
+  #   true mouse differences
+  #   + interaction and sampling noise, which shrink by a factor of n_cond
+  #     because each mouse average is a mean of 3 cells.
+  # Subtract the second part to isolate true mouse differences.
+  # With only 5 mice this estimate is rough.
+  mouse_avg   <- cell |> distinct(mouse_id, mouse_m) |> pull(mouse_m) # cells with mouse means
+  mouse_var   <- max(var(mouse_avg) - (mouse_cond_var + noise_cell) / n_cond, 0) # var is variance of all mouse means minus variance from condition and noise divided by num conditions
   
   # condition effects: mean over mice of the cell means, relative to pre
   cond_avg <- cell |>
@@ -103,11 +110,11 @@ estimate_sim_params <- function(songs) {
     pull(cond_m, name = full_condition)
   
   list(
-    baseline      = unname(cond_avg["pre"]),
-    effects       = cond_avg - cond_avg["pre"],          # pre = 0
-    mouse_sd      = sqrt(mouse_var),
-    mouse_cond_sd = sqrt(mouse_cond_var),
-    song_sd       = sqrt(song_var),
+    baseline      = unname(cond_avg["pre"]), # mean log dur in pre
+    effects       = cond_avg - cond_avg["pre"], # difference of each cond mean compared to pre (0)
+    mouse_sd      = sqrt(mouse_var), # sd of song duration between mice 
+    mouse_cond_sd = sqrt(mouse_cond_var), # sd of song duration by mouse x condition
+    song_sd       = sqrt(song_var), # sd of song duration within each cell
     counts        = cell |> select(mouse_id, full_condition, n)  # real songs per mouse x condition
   )
 }
@@ -118,29 +125,26 @@ estimate_sim_params <- function(songs) {
 **2. Function: Simulate one dataset.** Each simulated dataset was generated with simulate_songs_real() from the estimated parameters. It keeps the real number of songs in each mouse × condition cell (e.g., 39 pre and 1 post-late song for UM008), so simulated datasets reproduce the unbalanced design of the real data. For each dataset, a mouse effect is drawn for each of the five mice from N(0, mouse_sd), and a mouse × condition effect is drawn for each cell from N(0, mouse_cond_sd). Each song's log duration is then the baseline (mean log duration in pre), plus the effect of its condition, its mouse effect, its mouse × condition effect, and song-level noise drawn from N(0, song_sd). The result is exponentiated to give a duration in seconds. Songs from the same mouse therefore share a mouse effect, and songs from the same mouse and condition share a mouse × condition effect, which reproduces the nesting of songs within mice. The post-late effect can be set to the observed value (−0.55), to 0 to simulate no treatment effect, or to any other value such as log(0.85) for a 15% reduction. Optionally, the number of songs per cell can be redrawn from a multinomial distribution with the real per-condition totals and per-mouse shares, so that composition varies from one dataset to the next.
 
 ```{r include=T}
-# effect_late: set to 0 to simulate "no treatment effect"; NULL uses the real estimate.
-# resample_counts: FALSE keeps the real number of songs per mouse x condition;
-#                  TRUE keeps the real totals per condition but redraws which
-#                  mouse each song comes from, using the real shares.
+
 simulate_songs_real <- function(params, effect_late = NULL, resample_counts = FALSE) {
   
   effects <- params$effects
-  if (!is.null(effect_late)) effects["post_late"] <- effect_late
+  if (!is.null(effect_late)) effects["post_late"] <- effect_late # if null, use real effect ~-.55
   
-  counts <- params$counts
-  if (resample_counts) {
+  counts <- params$counts # how many songs to sim 
+  if (resample_counts) { # if resampling, randomly redraw each mouse share of songs in each cond
     counts <- counts |>
       group_by(full_condition) |>
       mutate(n = as.vector(rmultinom(1, size = sum(n), prob = n / sum(n)))) |>
       ungroup()
   }
   
-  mice <- unique(counts$mouse_id)
-  mouse_eff <- tibble(mouse_id = mice,
+  mice <- unique(counts$mouse_id) # for each mouse, randomly pick an effect with real mouse_sd
+  mouse_eff <- tibble(mouse_id = mice, # constant per mouse, simulates mouse individuality
                       mouse_eff = rnorm(length(mice), 0, params$mouse_sd))
   
   counts |>
-    left_join(mouse_eff, by = "mouse_id") |>
+    left_join(mouse_eff, by = "mouse_id") |> # attach mouse effect to its cond cells
     mutate(mouse_cond_eff = rnorm(n(), 0, params$mouse_cond_sd),
            effect = effects[as.character(full_condition)]) |>
     uncount(n) |>                                             # one row per song
