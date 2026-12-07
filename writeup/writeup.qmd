@@ -10,8 +10,6 @@ format:
     embed-resources: true
 ---
 
-<!-- Reproducibility reports should all use this template to standardize reporting across projects. These reports will be public supplementary materials that accompany the summary report(s) of the aggregate results. -->
-
 ## Introduction
 
 This is a reproducibility report for Zheng *et al.*'s work in *Current Biology* (2025). This paper looks at the role of the caudolateral periaqueductal gray (clPAG) in song production in singing mice. For this paper, I am only focusing on the neural silencing experiment displayed in figure 7, which shows that synaptic silencing in the clPAG with tetanus toxin light chain (TeLC) progressively shortens song duration in male singing mice (n = 5).
@@ -57,7 +55,7 @@ songs <- read_csv(here("data/songs_real.csv")) |>
 
 ### Parameter Extraction
 
-**1. Function: Estimate simulation parameters from the real data.** In order to simulate the dataset, I have to pull relevant summary information from the songs dataset. Here is a function estimate_sim_params() that splits the data into mouse x condition cells. First, songs were summarised within each cell (mean, variance and number of songs). Song-level variance was estimated as the pooled within-cell variance, weighted by each cell's degrees of freedom (song_sd = 0.25). Each cell mean was then split into a grand mean, a mouse component, a condition component and a residual mouse × condition component. Because cell means also vary through sampling noise (song variance ÷ number of songs), the expected noise was subtracted from the variance of the residuals to estimate mouse × condition variance (mouse_cond_sd = 0.06). The same correction was applied to the variance of the five mouse averages to estimate between-mouse variance (mouse_sd = 0.18). Condition effects were defined as the difference in mean log duration from pre, averaging across mice so that each mouse is weighted equally regardless of how many songs it produced (post-early = −0.31; post-late = −0.55, a 43% reduction). Because only five mice contribute to the between-mouse estimate, it is imprecise. I therefore also simulated a grid of mouse_sd and mouse_cond_sd values around these estimates. The function outputs all parameters as a list.
+**1. Function: Estimate simulation parameters from the real data.** In order to simulate the dataset, I have to pull relevant summary information from the songs dataset. Here is a function estimate_sim_params() that splits the data into mouse x condition cells. First, songs were summarised within each cell (mean, variance and number of songs). Song-level variance was estimated as the pooled within-cell variance, weighted by each cell's degrees of freedom (song_sd = 0.25). Each cell mean was then split into a grand mean, a mouse component, a condition component and a residual mouse × condition component. Because cell means also vary through sampling noise (song variance ÷ number of songs), the expected noise was subtracted from the variance of the residuals to estimate mouse × condition variance (mouse_cond_sd = 0.06). The same correction was applied to the variance of the five mouse averages to estimate between-mouse variance (mouse_sd = 0.18). Condition effects were defined as the difference in mean log duration from pre, averaging across mice so that each mouse is weighted equally regardless of how many songs it produced (post-early = −0.35; post-late = −0.55, a 43% reduction). Because only five mice contribute to the between-mouse estimate, it is imprecise. The function outputs all parameters as a list.
 
 ```{r include=T}
 
@@ -154,7 +152,7 @@ simulate_songs_real <- function(params, effect_late = NULL, resample_counts = FA
 
 ### Differences from original study
 
-The song extraction is the authors' Python code, unchanged. All downstream analysis is in R instead of Python. The simulation is an addition and is not part of the original paper.
+The song extraction is the authors' Python code, unchanged. All downstream analysis is in R instead of Python. The p-value for the Mann-Whitney is calculated by hand instead of using an existing test function (issues with R versions). Also, I opted to include the exploratory analysis of per-mouse data. The simulation is an addition and is not part of the original paper.
 
 ## Project Progress Check 1
 
@@ -234,16 +232,18 @@ paired_t_test <- function(d) {
 plot_fig7c <- function(d, title = NULL) {
   p <- rank_sum_test(d)$p_value
   ggplot(d, aes(full_condition, duration, fill = full_condition)) +
-    geom_violin(trim = FALSE, color = NA, scale = "width", width = 0.5) +
-    geom_boxplot(width = 0.2, fill = "grey40", color = "grey40",
+    geom_violin(trim = FALSE, color = NA, scale = "width", width = 0.4) +
+    geom_boxplot(width = 0.15, fill = "grey40", color = "grey40",
                  median.colour = "white", outlier.shape = NA) +
     annotate("segment", x = 1, xend = 3, y = 17, yend = 17) +
     annotate("text", x = 2, y = 17.8, label = sprintf("p = %.2g", p)) +
     scale_fill_manual(values = c(pre = "#4E79A7", post_early = "#F28E2B",
                                  post_late = "#59A14F"), guide = "none") +
+    scale_x_discrete(labels = c(pre = "Pre-injection", post_early = "Post-early",
+                                post_late = "Post-late")) +
     scale_y_continuous(breaks = seq(0, 16, 4)) +
     coord_cartesian(ylim = c(0, 18.5)) +
-    labs(x = NULL, y = "Song duration (s)", title = title) +
+    labs(x = "Time Bin", y = "Song duration (s)", title = title) +
     theme_classic()
 }
 ```
@@ -278,15 +278,15 @@ plot_by_mouse <- function(d, title = NULL) {
                   width = 0.08, linewidth = 0.8, na.rm = TRUE) +
     geom_point(data = mouse_summary, aes(y = mean_dur), size = 3) +
     # Only the song counts are spread out, so each mouse's number stays readable
-    geom_text(data = mouse_summary, aes(y = -0.8, label = n, group = mouse_id),
-              position = position_dodge(width = 0.8), size = 3.3,
-              fontface = "bold", show.legend = FALSE) +
+    #geom_text(data = mouse_summary, aes(y = -0.8, label = n, group = mouse_id),
+             # position = position_dodge(width = 0.8), size = 3.3,
+             # fontface = "bold", show.legend = FALSE) +
     scale_color_manual(values = mouse_colors) +
-    scale_x_discrete(labels = cond_labels) +
+    scale_x_discrete(labels = c(pre = "Pre-injection", post_early = "Post-early",
+                                post_late = "Post-late")) +
     scale_y_continuous(breaks = seq(0, 16, 4)) +
     coord_cartesian(ylim = c(-1.2, 18)) +
-    labs(x = NULL, y = "Song duration (s)", color = "Mouse", title = title,
-         caption = "Small dots: songs. Large dots and bars: mouse mean \u00b1 SEM.\nNumbers: songs per mouse.") +
+    labs(x = NULL, y = "Song duration (s)", color = "Mouse", title = title) +
     theme_classic(base_size = 14) +
     theme(axis.text     = element_text(color = "black"),
           axis.title    = element_text(face = "bold"),
@@ -374,6 +374,7 @@ by_mouse_sim
 I tested the efficacy of the Mann-Whitney U-Test for this data to see if it can lead to inflated significance and low p-values where there is no effect. I simulated 1000 datasets at each of two effect sizes: null (0) and observed (-.55), and ran the rank-sum test to look at significance rates. As shown, it seems that the Mann-Whitney test has a false positive rate of around 20%, which is much higher than the standard criteria of 5% at p\<0.05. \*Note, the observed effect size is taken from the real parameters (param_table), and does not represent any standardized effect size. It is a raw effect calculated using mean of log duration between the pre-injection and post-late condition.
 
 ```{r include=T}
+set.seed(123)
 
 n_sims <- 1000
 sim_p <- bind_rows( #repeat simulations many times with observed and null effect
@@ -395,6 +396,7 @@ rank_sum_results
 To follow up, I did the same thing but with a paired t-test instead. A Paired t-Test uses before-and-after scores for each subject, thus maintaining the relation between datapoints for each individual mouse. As shown, it gives a false positive rate of around 5%, which is exactly what we would expect for p\<0.05. It also has a very high rate of significance reported at the observed effect size.
 
 ```{r include=T}
+set.seed(123)
 
 n_sims <- 1000
 sim_p_t <- bind_rows( #repeat simulations many times with observed and null effect
@@ -422,12 +424,30 @@ real_paired_t
 
 ### Summary of Reproduction Attempt
 
-The reproduction succeeded. Running the authors' song-extraction pipeline on their shared data gave exactly 157 / 153 / 54 songs (pre / post-early / post-late), mean durations of 8.37 s (pre) and 4.64 s (post-late), and a pooled Mann-Whitney p = 1.53e-19 for pre vs post-late, identical to the paper. The reproduced Fig. 7C matches the original.
+The reproduction succeeded. Running the authors' song-extraction pipeline on their shared data gave exactly 157 / 153 / 54 songs (pre / post-early / post-late), mean durations of 8.37 s (pre) and 4.64 s (post-late), and a pooled Mann-Whitney p = 1.53e-19 for pre vs post-late, identical to the paper. The reproduced Fig. 7C matches the original. Also, running the simulated datasets through the analysis pipeline produces a similar p-value and figure. Using Mann-Whitney tests and paired t-tests on many simulated datasets finds significance around 99-100% of the time.
 
 ### Commentary
 
 The effect itself is robust: every one of the 5 mice sang shorter songs in post-late than in pre, and the per-mouse paired test is significant (p ≈ 0.004). The pooled p = 1.53e-19, however, comes from treating \~200 songs from 5 animals as independent. The simulation shows that, with between-mouse variance and composition imbalance like those in the real data (UM008: 1 post-late song; MZ034: 16), the pooled test's false-positive rate can be several times the nominal 5%. The paper's conclusion is supported, but a mouse-level analysis (n = 5) better describes the strength of the evidence.
 
-I am not really sure why the authors chose to use a Mann-Whitney U-Test for this data instead of the paired t-test. It doesn't really help their argument, as using the paired t-test still gives a significant result and displays a large Cohen's dz. This choice would be an issue for replication if the effect size was much smaller, but because the effect is so large and robust across mice it seems to be fairly insignificant here.
+I am not really sure why the authors chose to use a Mann-Whitney U-Test for this data instead of the paired t-test. It doesn't really help their argument, as using the paired t-test still gives a significant result and displays a large Cohen's dz. This choice would be an issue for replication if the effect size was much smaller, but because the effect is so large and robust across mice it seems to be of little consequence here.
 
 The simulation assumes log-normal durations and normally distributed mouse effects, and with only 5 mice the per-mouse test has limited power for small effects. I did not contact the original authors.
+
+**Interpretation Questions**
+
+*1. What assumptions does your generative model make about participant behavior, and which aspects of the real experiment does it simplify or omit?*
+
+The simulation portion assumes log-normal durations and that mouse effects are normally distributed. Most of the actual experimentation is omitted from this project, and in this field that tends to be where issues arise. I did not work with real animals and I cannot speak to the efficacy of their behavioral paradigm, choice of synaptic silencer, or the accuracy of their injection procedure. I believe these things are most important to test if I am to evaluate the replicability of the whole paper. Also, I did not touch their processing pipeline, which is another massive area where issues could arise. They have three different pre-trained models used to splice up raw audio data and categorize sound bites into types of vocalization assigned to a particular mouse within a session. I do not have the technical training to understand how this pipeline works, nor do I have the compute to simulate enough data at the preprocessed level. This project only works with the type of analysis test used at the end, so outside of statistical testing I can't say very much about their experiment as a whole.
+
+*2. Show how your simulated dataset flows through your planned analysis pipeline. Does this recover any mismatches or bugs?*
+
+I show the analysis pipeline with simulated data in the above code chunks (see Key Analysis). I find no bugs in my analysis pipeline, and I did not find any bugs in their code either. I was able to perfectly reproduce their findings using the real data in my pipeline, and the simulated datasets work in the analysis pipeline as well.
+
+*3. Identify one insight your simulation gave you about the strengths or limitations of the original experimental design.*
+
+The most obvious thing I've learned is that they should have chosen a different statistical test to use in their analysis. Apart from that, looking at the plots and the raw data shows consistent differences between subjects (see the segmented appearance of the violin plots and the ordered differences between mice). I suspect this is at least partially due to differences in treatment administration, in this case the injection procedure, for different mice.
+
+*4. How would this simulation help you design a follow-up experiment with a similar paradigm?*
+
+Assuming all else about their experiment is satisfactory, I would change the method of synaptic silencing to enable a "rescue" experiment. For example, if I could genetically target clPAG (chemogenetically or optogenetically), I could switch on and off the functioning of the clPAG in isolation. The flaw with this experiment is that it is hard to validate 1. if clPAG was accurately targeted with TeLC and 2. if clPAG functioning *itself* is necessary, or if the administration of the silencer is causing the effect via extraneous connections through the clPAG. An example of an experiment here would be creating a transgenic line of singing mice which express a designer receptor exclusively activated by designer drugs (DREADD) in ONLY clPAG cells (you would need some kind of marker gene for targeting this population). Then, I can administer the accompanying drug which would shut off activity in these cells temporarily without causing significant long-term damage. If song duration/frequency is rescued after the drug wears off, this is much stronger evidence that the clPAG specifically is needed for songs. It could also decrease the between-mouse differences in effect. Importantly, this experiment could easily take several years to establish, so I understand why this has not been done yet.
